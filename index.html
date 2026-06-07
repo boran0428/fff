@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>두근두근 교실 스무고개 퀴즈</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts (DoHyeon & Gowun Dodum for friendly Korean look) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Gowun+Dodum:wght@400;700&display=swap" rel="stylesheet">
+    <!-- Canvas Confetti for Celebration -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        body {
+            font-family: 'Gowun Dodum', sans-serif;
+            background-color: #fef3c7; /* 따뜻하고 부드러운 살구빛 교실 느낌 */
+        }
+        .title-font {
+            font-family: 'Do Hyeon', sans-serif;
+        }
+        /* 페이드인 애니메이션 */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .hint-fade-in {
+            animation: fadeIn 0.5s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between overflow-x-hidden text-slate-800">
+
+    <!-- 상단 헤더 공간 -->
+    <header class="bg-amber-500 text-white shadow-md py-4 px-6 flex justify-between items-center border-b-4 border-amber-600">
+        <div class="flex items-center space-x-3">
+            <span class="text-4xl">🦁</span>
+            <h1 class="text-3xl md:text-4xl title-font tracking-wider">두근두근 교실 스무고개 놀이터</h1>
+        </div>
+        <div class="flex items-center space-x-4">
+            <!-- 카테고리 필터 -->
+            <select id="categoryFilter" onchange="changeCategory(this.value)" class="bg-amber-600 text-white font-bold py-2 px-4 rounded-lg border border-amber-400 focus:outline-none cursor-pointer text-lg">
+                <option value="all">🌟 모든 스무고개</option>
+                <option value="동물">🦁 동물 친구들</option>
+                <option value="사물">🎒 학교와 내 주변 물건</option>
+                <option value="음식">🍕 맛있는 음식</option>
+                <option value="장소">🏡 우리가 가는 장소</option>
+            </select>
+            <!-- 초기화 버튼 -->
+            <button onclick="resetGame()" class="bg-rose-500 hover:bg-rose-600 font-bold py-2 px-4 rounded-lg shadow-md transition-all text-lg text-white">
+                🔄 처음부터 다시
+            </button>
+        </div>
+    </header>
+
+    <!-- 메인 대화면 영역 -->
+    <main class="flex-grow flex flex-col items-center justify-center p-6 max-w-7xl mx-auto w-full">
+        
+        <!-- 퀴즈 진행 상태 표시기 -->
+        <div class="w-full flex justify-between items-center mb-4 max-w-4xl">
+            <span id="quizCategory" class="bg-purple-500 text-white font-extrabold px-6 py-2 rounded-full text-xl shadow-md border-2 border-purple-300">
+                힌트 주제
+            </span>
+            <span id="quizProgress" class="text-2xl font-bold text-amber-900 bg-white px-5 py-2 rounded-full shadow-sm border border-amber-200">
+                문제 1 / 15
+            </span>
+        </div>
+
+        <!-- 스무고개 퀴즈 보드 카드 -->
+        <div class="bg-white rounded-3xl border-8 border-amber-400 shadow-2xl p-8 w-full max-w-4xl min-h-[460px] flex flex-col justify-between relative overflow-hidden">
+            
+            <!-- 데코레이션 배경 아이콘 -->
+            <div class="absolute -right-8 -bottom-8 opacity-10 text-[180px] pointer-events-none select-none" id="bgEmoji">
+                ❓
+            </div>
+
+            <!-- 상단 보너스 점수 안내판 -->
+            <div class="flex justify-between items-center bg-orange-50 border-2 border-orange-200 rounded-2xl p-3 mb-4">
+                <span class="text-lg font-bold text-orange-800">💡 힌트가 적을 때 맞출수록 보너스 점수가 커져요!</span>
+                <span id="scoreBadge" class="bg-rose-500 text-white text-xl font-extrabold px-4 py-1.5 rounded-xl shadow-sm">
+                    현재 맞추면: +30점
+                </span>
+            </div>
+
+            <!-- 중앙 메인 스무고개 힌트 표시판 -->
+            <div id="hintsContainer" class="flex-grow flex flex-col justify-center space-y-3 my-4">
+                <!-- 여기에 1단계, 2단계, 3단계 힌트가 동적으로 생성되어 쌓입니다. -->
+            </div>
+
+            <!-- 하단 인터랙션 컨트롤 (선생님 제어판) -->
+            <div class="flex flex-col sm:flex-row justify-center items-center gap-4 mt-6 border-t-2 border-dashed border-amber-100 pt-6">
+                <!-- 드럼롤 소리 내기 버튼 -->
+                <button onclick="playDrumRoll()" class="bg-purple-100 border-2 border-purple-400 hover:bg-purple-200 text-purple-800 font-bold text-xl px-6 py-4 rounded-2xl transition-all">
+                    🥁 두구두구~ 주목!
+                </button>
+
+                <!-- 힌트 추가 오픈 버튼 -->
+                <button id="nextHintBtn" onclick="revealNextHint()" class="bg-amber-500 hover:bg-amber-600 text-white font-black text-2xl px-8 py-4 rounded-2xl shadow-lg transform active:scale-95 transition-all flex items-center gap-2">
+                    🔑 다음 고개 넘어가기 (힌트 열기)
+                </button>
+
+                <!-- 정답 확인 버튼 -->
+                <button id="revealBtn" onclick="revealAnswer()" class="bg-emerald-500 hover:bg-emerald-600 text-white font-black text-3xl px-10 py-4 rounded-2xl shadow-lg hover:shadow-xl transform hover:-translate-y-1 transition-all">
+                    👀 정답 공개하기
+                </button>
+
+                <!-- 다음 문제 버튼 -->
+                <button id="nextBtn" onclick="nextQuestion()" class="hidden bg-sky-500 hover:bg-sky-600 text-white font-black text-3xl px-12 py-4 rounded-2xl shadow-lg hover:shadow-xl transform hover:-translate-y-1 transition-all">
+                    다음 문제로 ➡️
+                </button>
+            </div>
+
+        </div>
+
+        <!-- 정답 대형 오버레이 피드백 영역 -->
+        <div id="answerOverlay" class="hidden fixed inset-0 bg-slate-900/80 z-50 flex flex-col items-center justify-center p-4">
+            <div class="bg-white rounded-[40px] border-8 border-emerald-400 p-10 max-w-2xl w-full text-center shadow-2xl transform scale-95 transition-all duration-300">
+                <div class="text-3xl font-extrabold text-emerald-600 mb-2">🎉 정답을 맞혔나요? 🎉</div>
+                <div id="overlayEmoji" class="text-[120px] my-4 drop-shadow-md">🦁</div>
+                <div id="overlayText" class="text-6xl font-black text-slate-800 mb-6 tracking-wide">사자</div>
+                
+                <div class="bg-amber-50 border border-amber-200 rounded-xl p-4 mb-6">
+                    <span class="text-lg font-bold text-amber-900">🎁 이번 라운드 획득 점수:</span>
+                    <span id="finalPointsEarned" class="text-3xl font-black text-rose-500 ml-2">30점</span>
+                </div>
+
+                <!-- 점수를 줄 모둠 선택 버튼들 -->
+                <p class="text-slate-600 font-bold mb-3">어느 모둠에게 점수를 더해줄까요?</p>
+                <div class="grid grid-cols-2 gap-3 mb-6">
+                    <button onclick="awardPointsToTeam('team1')" class="bg-amber-100 hover:bg-amber-200 text-amber-900 font-extrabold py-3 px-4 rounded-xl border border-amber-300 text-lg">🐯 호랑이 모둠</button>
+                    <button onclick="awardPointsToTeam('team2')" class="bg-pink-100 hover:bg-pink-200 text-pink-900 font-extrabold py-3 px-4 rounded-xl border border-pink-300 text-lg">🐰 토끼 모둠</button>
+                    <button onclick="awardPointsToTeam('team3')" class="bg-sky-100 hover:bg-sky-200 text-sky-900 font-extrabold py-3 px-4 rounded-xl border border-sky-300 text-lg">🐻 곰돌이 모둠</button>
+                    <button onclick="awardPointsToTeam('team4')" class="bg-stone-100 hover:bg-stone-200 text-stone-900 font-extrabold py-3 px-4 rounded-xl border border-stone-300 text-lg">🐼 팬더 모둠</button>
+                </div>
+
+                <div class="flex justify-center gap-4">
+                    <button onclick="playDingDong(); closeOverlay();" class="bg-emerald-500 hover:bg-emerald-600 text-white font-extrabold text-2xl px-10 py-4 rounded-2xl shadow-md">
+                        확인하고 계속하기 👍
+                    </button>
+                    <button onclick="playTeng(); closeOverlay();" class="bg-rose-500 hover:bg-rose-600 text-white font-extrabold text-2xl px-10 py-4 rounded-2xl shadow-md">
+                        아무도 못 맞췄어요 😢
+                    </button>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- 하단 실시간 교실 모둠 점수판 (선생님 조작용) -->
+    <footer class="bg-amber-800 p-6 shadow-[0_-8px_20px_rgba(0,0,0,0.15)] border-t-4 border-amber-900">
+        <div class="max-w-6xl mx-auto">
+            <div class="flex justify-between items-center mb-3">
+                <h2 class="text-white text-2xl title-font tracking-wide flex items-center gap-2">
+                    <span>🏆</span> 우리 모둠 점수판
+                </h2>
+                <button onclick="resetScores()" class="text-sm bg-amber-700 hover:bg-amber-600 text-amber-100 py-1 px-3 rounded border border-amber-600 transition-all">
+                    점수 모두 초기화
+                </button>
+            </div>
+            
+            <!-- 모둠 그리드 (4개 팀) -->
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                
+                <!-- 1모둠: 호랑이 -->
+                <div class="bg-amber-50 border-4 border-amber-400 rounded-2xl p-3 flex items-center justify-between shadow-md">
+                    <div class="flex items-center space-x-3">
+                        <span class="text-4xl">🐯</span>
+                        <div>
+                            <div class="font-extrabold text-lg text-amber-900">호랑이</div>
+                            <div id="score-team1" class="text-3xl font-black text-amber-700">0 점</div>
+                        </div>
+                    </div>
+                    <div class="flex flex-col space-y-1">
+                        <button onclick="adjustScore('team1', 10)" class="bg-amber-500 hover:bg-amber-600 text-white font-black rounded-lg w-10 h-10 flex items-center justify-center text-xl shadow-sm">+</button>
+                        <button onclick="adjustScore('team1', -10)" class="bg-amber-300 hover:bg-amber-400 text-amber-950 font-black rounded-lg w-10 h-10 flex items-center justify-center text-xl shadow-sm">-</button>
+                    </div>
+                </div>
+
+                <!-- 2모둠: 토끼 -->
+                <div class="bg-pink-50 border-4 border-pink-400 rounded-2xl p-3 flex items-center justify-between shadow-md">
+                    <div class="flex items-center space-x-3">
+                        <span class="text-4xl">🐰</span>
+                        <div>
+                            <div class="font-extrabold text-lg text-pink-900">토끼</div>
+                            <div id="score-team2" class="text-3xl font-black text-pink-700">0 점</div>
+                        </div>
+                    </div>
+                    <div class="flex flex-col space-y-1">
+                        <button onclick="adjustScore('team2', 10)" class="bg-pink-500 hover:bg-pink-600 text-white font-black rounded-lg w-10 h-10 flex items-center justify-center text-xl shadow-sm">+</button>
+                        <button onclick="adjustScore('team2', -10)" class="bg-pink-300 hover:bg-pink-400 text-pink-950 font-black rounded-lg w-10 h-10 flex items-center justify-center text-xl shadow-sm">-</button>
+                    </div>
+                </div>
+
+                <!-- 3모둠: 곰돌이 -->
+                <div class="bg-sky-50 border-4 border-sky-400 rounded-2xl p-3 flex items-center justify-between shadow-md">
+                    <div class="flex items-center space-x-3">
+                        <span class="text-4xl">🐻</span>
+                        <div>
+                            <div class="font-extrabold text-lg text-sky-900">곰돌이</div>
+                            <div id="score-team3" class="text-3xl font-black text-sky-700">0 점</div>
+                        </div>
+                    </div>
+                    <div class="flex flex-col space-y-1">
+                        <button onclick="adjustScore('team3', 10)" class="bg-sky-500 hover:bg-sky-600 text-white font-black rounded-lg w-10 h-10 flex items-center justify-center text-xl shadow-sm">+</button>
+                        <button onclick="adjustScore('team3', -10)" class="bg-sky-300 hover:bg-sky-400 text-sky-950 font-black rounded-lg w-10 h-10 flex items-center justify-center text-xl shadow-sm">-</button>
+                    </div>
+                </div>
+
+                <!-- 4모둠: 팬더 -->
+                <div class="bg-stone-50 border-4 border-stone-400 rounded-2xl p-3 flex items-center justify-between shadow-md">
+                    <div class="flex items-center space-x-3">
+                        <span class="text-4xl">🐼</span>
+                        <div>
+                            <div class="font-extrabold text-lg text-stone-900">팬더</div>
+                            <div id="score-team4" class="text-3xl font-black text-stone-700">0 점</div>
+                        </div>
+                    </div>
+                    <div class="flex flex-col space-y-1">
+                        <button onclick="adjustScore('team4', 10)" class="bg-stone-600 hover:bg-stone-700 text-white font-black rounded-lg w-10 h-10 flex items-center justify-center text-xl shadow-sm">+</button>
+                        <button onclick="adjustScore('team4', -10)" class="bg-stone-300 hover:bg-stone-400 text-stone-950 font-black rounded-lg w-10 h-10 flex items-center justify-center text-xl shadow-sm">-</button>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </footer>
+
+    <!-- Audio Synth 스크립트 & 게임 비즈니스 로직 -->
+    <script>
+        // --- Web Audio API를 활용한 무지연 효과음 발전기 ---
+        let audioCtx = null;
+
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        // 딩동댕 소리 (맑은 화음)
+        function playDingDong() {
+            initAudio();
+            const now = audioCtx.currentTime;
+            playTone(659.25, now, 0.2); // E5
+            playTone(783.99, now + 0.12, 0.35); // G5
+            
+            confetti({
+                particleCount: 100,
+                spread: 80,
+                origin: { y: 0.6 }
+            });
+        }
+
+        // 땡 소리
+        function playTeng() {
+            initAudio();
+            const now = audioCtx.currentTime;
+            playTone(220.00, now, 0.15); // A3
+            setTimeout(() => {
+                playTone(207.65, now + 0.08, 0.35); // G#3
+            }, 80);
+        }
+
+        // 드럼롤 (두구두구두구~ 짠!)
+        function playDrumRoll() {
+            initAudio();
+            const now = audioCtx.currentTime;
+            for (let i = 0; i < 15; i++) {
+                playNoiseTone(now + (i * 0.08), 0.05);
+            }
+            setTimeout(() => {
+                const splashNow = audioCtx.currentTime;
+                playTone(329.63, splashNow, 0.3, 'sawtooth'); // E4
+                playTone(659.25, splashNow, 0.3, 'sine'); // E5
+            }, 1200);
+        }
+
+        // 힌트가 공개될 때 신비로운 소리 (아르페지오)
+        function playHintRevealSound() {
+            initAudio();
+            const now = audioCtx.currentTime;
+            playTone(523.25, now, 0.1);      // C5
+            playTone(659.25, now + 0.08, 0.1); // E5
+            playTone(783.99, now + 0.16, 0.1); // G5
+            playTone(1046.50, now + 0.24, 0.25); // C6
+        }
+
+        function playTone(freq, startTime, duration, type = 'sine') {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, startTime);
+            
+            gain.gain.setValueAtTime(0.12, startTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, startTime + duration);
+            
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            
+            osc.start(startTime);
+            osc.stop(startTime + duration);
+        }
+
+        function playNoiseTone(startTime, duration) {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(80 + Math.random() * 50, startTime);
+            
+            gain.gain.setValueAtTime(0.18, startTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, startTime + duration);
+            
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(startTime);
+            osc.stop(startTime + duration);
+        }
+
+
+        // --- 1학년 교실용 재미있는 3단계 스무고개 문제 데이터베이스 ---
+        const allQuizzes = [
+            {
+                id: 1,
+                category: "동물",
+                hints: [
+                    "겨울에는 깊은 굴이나 동굴 속에서 쿨쿨 낮잠과 밤잠을 자요.",
+                    "달콤하고 끈적끈적한 '꿀'과 강에 살고 있는 '물고기'를 아주 좋아해요.",
+                    "몸집이 아주아주 커서 무섭지만, 인형으로 만들면 아주 귀여워지는 동물이에요."
+                ],
+                answer: "곰",
+                emoji: "🐻"
+            },
+            {
+                id: 2,
+                category: "음식",
+                hints: [
+                    "초록색 줄무늬 옷을 멋지게 입고 있는 동그란 과일이에요.",
+                    "선생님이 칼로 슥슥 잘라주시면 속은 아주아주 빨간색이에요.",
+                    "빨간 속살 안에는 까만색 아주 작은 씨앗들이 콕콕콕 숨어 있어요."
+                ],
+                answer: "수박",
+                emoji: "🍉"
+            },
+            {
+                id: 3,
+                category: "사물",
+                hints: [
+                    "우리가 공부할 때 손가락으로 꾹 쥐고 글씨를 쓰는 친구예요.",
+                    "만약 글씨를 틀리면 단짝 친구인 '지우개'가 와서 도와줘요.",
+                    "이 친구의 머리 부분을 연필깎이로 뾰족하게 깎아서 사용해요."
+                ],
+                answer: "연필",
+                emoji: "✏️"
+            },
+            {
+                id: 4,
+                category: "사물",
+                hints: [
+                    "하늘을 새처럼 슈우웅~ 날아서 다른 나라로 데려다 줘요.",
+                    "양쪽에 엄청나게 커다란 날개가 두 개 달려 있어요.",
+                    "이것을 타려면 비행표를 들고 아주 넓은 공항으로 가야 해요."
+                ],
+                answer: "비행기",
+                emoji: "✈️"
+            },
+            {
+                id: 5,
+                category: "장소",
+                hints: [
+                    "알록달록 미끄럼틀과 높이 날아가는 그네가 있는 곳이에요.",
+                    "학교 수업이 다 끝나면 친구들이 모여서 신나게 웃으며 뛰어놀아요.",
+                    "부드러운 모래로 두꺼비집을 짓거나 모래성 놀이도 할 수 있는 공간이에요."
+                ],
+                answer: "놀이터",
+                emoji: "🛝"
+            },
+            {
+                id: 6,
+                category: "동물",
+                hints: [
+                    "하얗고 아주 부드러운 털을 온몸에 두르고 있어요.",
+                    "주황색 맛있는 '당근'과 초록색 싱싱한 '풀'을 좋아해요.",
+                    "귀가 하늘 높이 길쭉하게 솟아 있고, 걸을 때 '깡총깡총' 뛰어서 다녀요."
+                ],
+                answer: "토끼",
+                emoji: "🐰"
+            },
+            {
+                id: 7,
+                category: "사물",
+                hints: [
+                    "해님이 반짝이는 맑은 날에는 구석에 접혀서 쉬고 있어요.",
+                    "하늘에서 주륵주륵 비가 오는 날에 제일 먼저 들고 밖으로 나가요.",
+                    "손잡이를 잡고 머리 위로 올리면 활짝 피어서 비를 막아줘요."
+                ],
+                answer: "우산",
+                emoji: "☔"
+            },
+            {
+                id: 8,
+                category: "음식",
+                hints: [
+                    "생일 축하 파티를 할 때 테이블 한가운데에 올라가요.",
+                    "아이들이 이 위에 후~ 하고 불 수 있는 나이만큼의 초를 꽂아두어요.",
+                    "부드러운 생크림과 달콤한 빵이 가득해서 아주 맛있는 간식이에요."
+                ],
+                answer: "케이크",
+                emoji: "🎂"
+            },
+            {
+                id: 9,
+                category: "동물",
+                hints: [
+                    "물속에서 잠도 자고 밥도 먹으며 헤엄을 아주 잘 쳐요.",
+                    "물 밖으로 나오면 숨을 쉴 수 없어서 '뻐끔뻐끔' 입만 움직여요.",
+                    "얼굴 옆에 아가미가 있고 꼬리를 살랑살랑 흔들며 살아요."
+                ],
+                answer: "물고기 / 금붕어",
+                emoji: "🐟"
+            },
+            {
+                id: 10,
+                category: "음식",
+                hints: [
+                    "원숭이가 세상에서 가장 좋아하는 노란색 과일이에요.",
+                    "껍질이 아주 미끄러워서 밟으면 콰당! 하고 넘어질 수 있어요.",
+                    "따뜻한 나라에서 자라며, 길쭉하고 달콤해서 아침에 먹기도 좋아요."
+                ],
+                answer: "바나나",
+                emoji: "🍌"
+            },
+            {
+                id: 11,
+                category: "사물",
+                hints: [
+                    "바퀴가 동그란 모양으로 두 개 달려 있어요.",
+                    "발로 페달을 열심히 밟아야 앞으로 스르륵 굴러가요.",
+                    "따릉따릉 귀여운 벨을 울릴 수 있고, 머리에는 꼭 안전모를 써야 해요."
+                ],
+                answer: "자전거",
+                emoji: "🚲"
+            },
+            {
+                id: 12,
+                category: "동물",
+                hints: [
+                    "고양이와 정말 많이 닮았지만 몸집이 엄청나게 커요.",
+                    "몸에는 멋진 검은색 세로 줄무늬가 그려져 있어요.",
+                    "동물의 왕이라고 불리며 화가 나거나 외칠 때 \"어흥!\" 소리를 내요."
+                ],
+                answer: "호랑이",
+                emoji: "🐯"
+            },
+            {
+                id: 13,
+                category: "장소",
+                hints: [
+                    "우리가 아침마다 신나게 걸어오거나 노란 버스를 타고 오는 곳이에요.",
+                    "선생님과 재미있는 공부도 하고, 친구들과 급식도 맛있게 먹어요.",
+                    "우리가 속한 1학년 1반 교실이 바로 이 건물 안에 있어요."
+                ],
+                answer: "학교",
+                emoji: "🏫"
+            },
+            {
+                id: 14,
+                category: "사물",
+                hints: [
+                    "어두운 밤에만 하늘 위에서 반짝하고 나타나요.",
+                    "매일매일 동그라미 모양, 반달 모양, 눈썹 모양으로 날마다 모습을 바꿔요.",
+                    "토끼가 이 위에서 방아를 찧고 있다는 재미있는 이야기가 있어요."
+                ],
+                answer: "달 / 보름달",
+                emoji: "🌙"
+            },
+            {
+                id: 15,
+                category: "동물",
+                hints: [
+                    "아주아주 먼 옛날 땅에서 살았지만 지금은 볼 수 없어요.",
+                    "티라노사우루스, 트리케라톱스처럼 이름 끝에 '사우루스'가 많이 들어가요.",
+                    "커다란 뼈가 박물관에 멋지게 전시되어 있는 아주 신비한 동물이에요."
+                ],
+                answer: "공룡",
+                emoji: "🦕"
+            }
+        ];
+
+        // 상태 변수들
+        let currentQuizzes = [...allQuizzes];
+        let currentIndex = 0;
+        let revealedHintsCount = 1; // 현재 열린 힌트의 개수 (1~3)
+        
+        // 모둠 점수 저장소
+        const teamScores = {
+            team1: 0,
+            team2: 0,
+            team3: 0,
+            team4: 0
+        };
+
+        const bgEmojis = {
+            "동물": "🦁",
+            "음식": "🍕",
+            "사물": "🎒",
+            "장소": "🏡"
+        };
+
+        // 초기 시작 세팅
+        window.onload = function() {
+            shuffleArray(currentQuizzes);
+            loadQuestion();
+            updateScoreboardUI();
+        };
+
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+        }
+
+        // 카테고리 필터링 적용
+        function changeCategory(value) {
+            if (value === "all") {
+                currentQuizzes = [...allQuizzes];
+            } else {
+                currentQuizzes = allQuizzes.filter(q => q.category === value);
+            }
+            shuffleArray(currentQuizzes);
+            currentIndex = 0;
+            loadQuestion();
+        }
+
+        // 특정 문제 세팅 로드
+        function loadQuestion() {
+            if (currentQuizzes.length === 0) {
+                document.getElementById('hintsContainer').innerHTML = "<div class='text-center text-3xl font-extrabold text-slate-400'>준비된 퀴즈가 없습니다! 다른 주제를 선택해 주세요.</div>";
+                return;
+            }
+
+            const current = currentQuizzes[currentIndex];
+            revealedHintsCount = 1; // 힌트는 언제나 1단계부터 시작
+
+            // UI 상태 매핑
+            document.getElementById('quizCategory').innerText = `🎁 스무고개 주제: [ ${current.category} ]`;
+            document.getElementById('quizProgress').innerText = `문제 ${currentIndex + 1} / ${currentQuizzes.length}`;
+            document.getElementById('bgEmoji').innerText = bgEmojis[current.category] || "❓";
+
+            // 첫 번째 힌트만 보이도록 세팅
+            renderHints();
+            updateScoreBadge();
+
+            // 버튼 제어 초기화
+            document.getElementById('nextHintBtn').classList.remove('hidden');
+            document.getElementById('revealBtn').classList.remove('hidden');
+            document.getElementById('nextBtn').classList.add('hidden');
+        }
+
+        // 현재 단계에 맞게 화면에 힌트 렌더링
+        function renderHints() {
+            const current = currentQuizzes[currentIndex];
+            const container = document.getElementById('hintsContainer');
+            container.innerHTML = "";
+
+            for (let i = 0; i < revealedHintsCount; i++) {
+                const hintText = current.hints[i];
+                const hintNum = i + 1;
+                
+                // 1학년 아이들을 위한 힌트 카드 제작
+                const card = document.createElement('div');
+                card.className = "hint-fade-in flex items-start gap-4 p-4 rounded-2xl border-4 transition-all";
+                
+                if (hintNum === 1) {
+                    card.className += " bg-amber-50 border-amber-300 shadow-sm";
+                } else if (hintNum === 2) {
+                    card.className += " bg-emerald-50 border-emerald-300 shadow-sm";
+                } else {
+                    card.className += " bg-rose-50 border-rose-300 shadow-sm";
+                }
+
+                card.innerHTML = `
+                    <span class="flex-shrink-0 flex items-center justify-center w-12 h-12 rounded-full font-black text-2xl ${
+                        hintNum === 1 ? 'bg-amber-400 text-amber-950' : hintNum === 2 ? 'bg-emerald-400 text-emerald-950' : 'bg-rose-400 text-rose-950'
+                    }">
+                        ${hintNum}
+                    </span>
+                    <p class="text-2xl md:text-3xl font-bold leading-relaxed text-slate-800 pt-1">${hintText}</p>
+                `;
+                container.appendChild(card);
+            }
+        }
+
+        // 현재 단계별 점수 안내 뱃지 업데이트
+        function updateScoreBadge() {
+            const badge = document.getElementById('scoreBadge');
+            let pts = 30;
+            if (revealedHintsCount === 2) pts = 20;
+            if (revealedHintsCount === 3) pts = 10;
+            
+            badge.innerText = `현재 맞추면: +${pts}점`;
+        }
+
+        // 다음 고개로 넘어가며 힌트 추가 열기
+        function revealNextHint() {
+            if (revealedHintsCount < 3) {
+                revealedHintsCount++;
+                playHintRevealSound();
+                renderHints();
+                updateScoreBadge();
+                
+                // 마지막 3단계 힌트까지 열렸다면 힌트 열기 버튼 숨김
+                if (revealedHintsCount === 3) {
+                    document.getElementById('nextHintBtn').classList.add('hidden');
+                }
+            }
+        }
+
+        // 정답 오버레이 열기
+        function revealAnswer() {
+            const current = currentQuizzes[currentIndex];
+            
+            // 점수 계산
+            let finalPoints = 30;
+            if (revealedHintsCount === 2) finalPoints = 20;
+            if (revealedHintsCount === 3) finalPoints = 10;
+
+            // 모달 데이터 채우기
+            document.getElementById('overlayEmoji').innerText = current.emoji;
+            document.getElementById('overlayText').innerText = current.answer;
+            document.getElementById('finalPointsEarned').innerText = `${finalPoints}점`;
+            
+            // 오버레이 노출
+            const overlay = document.getElementById('answerOverlay');
+            overlay.classList.remove('hidden');
+            
+            playTone(440, audioCtx ? audioCtx.currentTime : 0, 0.1);
+        }
+
+        // 특정 모둠에게 이번 판 점수 직접 수여하기
+        function awardPointsToTeam(teamId) {
+            let finalPoints = 30;
+            if (revealedHintsCount === 2) finalPoints = 20;
+            if (revealedHintsCount === 3) finalPoints = 10;
+
+            adjustScore(teamId, finalPoints);
+            closeOverlay();
+        }
+
+        // 정답 오버레이 닫고 다음 준비
+        function closeOverlay() {
+            document.getElementById('answerOverlay').classList.add('hidden');
+            
+            // 메인 카드의 제어버튼 스왑
+            document.getElementById('nextHintBtn').classList.add('hidden');
+            document.getElementById('revealBtn').classList.add('hidden');
+            document.getElementById('nextBtn').classList.remove('hidden');
+        }
+
+        // 다음 문제로 넘어가기
+        function nextQuestion() {
+            currentIndex++;
+            if (currentIndex >= currentQuizzes.length) {
+                // 게임 한 판 완성 축하
+                confetti({
+                    particleCount: 160,
+                    spread: 100,
+                    origin: { y: 0.5 }
+                });
+                alert("🎉 우와! 모든 스무고개 문제를 풀었어요! 처음부터 다시 모둠 퀴즈를 즐겨봐요!");
+                currentIndex = 0;
+                shuffleArray(currentQuizzes);
+            }
+            loadQuestion();
+        }
+
+        // 처음부터 완전히 다시 게임하기
+        function resetGame() {
+            currentIndex = 0;
+            shuffleArray(currentQuizzes);
+            loadQuestion();
+            resetScores();
+        }
+
+        // --- 모둠 점수판 조작 로직 ---
+        function adjustScore(teamId, amount) {
+            teamScores[teamId] = Math.max(0, teamScores[teamId] + amount);
+            
+            if (amount > 0) {
+                playDingDong();
+            } else {
+                playTeng();
+            }
+            
+            updateScoreboardUI();
+        }
+
+        function resetScores() {
+            for (let team in teamScores) {
+                teamScores[team] = 0;
+            }
+            updateScoreboardUI();
+        }
+
+        function updateScoreboardUI() {
+            document.getElementById('score-team1').innerText = `${teamScores.team1} 점`;
+            document.getElementById('score-team2').innerText = `${teamScores.team2} 점`;
+            document.getElementById('score-team3').innerText = `${teamScores.team3} 점`;
+            document.getElementById('score-team4').innerText = `${teamScores.team4} 점`;
+        }
+    </script>
+</body>
+</html>
